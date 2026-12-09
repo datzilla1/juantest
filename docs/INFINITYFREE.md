@@ -27,7 +27,28 @@ npm run build
 php artisan optimize
 ```
 
-Para InfinityFree se debe subir el contenido público de Laravel al directorio público del hosting (`htdocs` o el que indique el panel). El servidor debe apuntar a la carpeta `public`; si el plan no permite cambiar el document root, hay que usar la adaptación de entrada pública indicada por el hosting y revisar las reglas de `.htaccess`. El proyecto conserva `public/build` en Git para que el frontend ya compilado esté disponible en un hosting compartido sin Node/npm.
+InfinityFree sirve siempre la carpeta `htdocs`, así que no se debe dejar el proyecto dentro de `htdocs/juantest-main` esperando que el hosting cambie automáticamente el document root. Sube el contenido de este proyecto directamente dentro de `htdocs`, incluyendo el `.htaccess` de la raíz. Ese archivo dirige las peticiones hacia `public`, que es el directorio público de Laravel. El proyecto conserva `public/build` en Git para que el frontend ya compilado esté disponible en un hosting compartido sin Node/npm.
+
+La estructura debe quedar así:
+
+```text
+htdocs/
+  .htaccess
+  .env
+  artisan
+  app/
+  bootstrap/
+  config/
+  database/
+  public/
+    index.php
+    build/
+  resources/
+  routes/
+  vendor/
+```
+
+Si el panel solo permite subir un ZIP, descomprime `juantest-main` y mueve su contenido, no la carpeta `juantest-main` completa. `vendor` no está en Git; debe subirse desde la instalación local después de ejecutar `composer install --no-dev --optimize-autoloader`.
 
 No se debe subir `.env`, contraseñas, claves SMTP ni la base SQLite local.
 
