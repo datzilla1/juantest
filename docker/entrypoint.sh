@@ -14,13 +14,13 @@ if [ -n "${APP_KEY:-}" ]; then
             key_payload="${APP_KEY#base64:}"
             decoded_length="$(printf '%s' "$key_payload" | base64 -d 2>/dev/null | wc -c | tr -d ' ')"
             if [ "$decoded_length" != "32" ]; then
-                APP_KEY="base64:$(printf '%s' "$APP_KEY" | sha256sum | cut -d ' ' -f1 | xxd -r -p | base64 -w 0)"
+                APP_KEY="base64:$(php -r 'echo base64_encode(hash("sha256", $argv[1], true));' "$APP_KEY")"
                 export APP_KEY
             fi
             ;;
         *)
             if [ "${#APP_KEY}" != "32" ]; then
-                APP_KEY="base64:$(printf '%s' "$APP_KEY" | sha256sum | cut -d ' ' -f1 | xxd -r -p | base64 -w 0)"
+                APP_KEY="base64:$(php -r 'echo base64_encode(hash("sha256", $argv[1], true));' "$APP_KEY")"
                 export APP_KEY
             fi
             ;;
