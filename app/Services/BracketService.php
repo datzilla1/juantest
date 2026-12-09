@@ -101,7 +101,7 @@ class BracketService
             if ($match->status === 'finished') {
                 throw ValidationException::withMessages(['absent_user_id' => 'No se puede reemplazar un jugador después de finalizar la partida.']);
             }
-            if (!in_array($absentUserId, [$match->player_one_id, $match->player_two_id], true)) {
+            if (!in_array($absentUserId, [(int) $match->player_one_id, (int) $match->player_two_id], true)) {
                 throw ValidationException::withMessages(['absent_user_id' => 'El jugador seleccionado no pertenece a esta partida.']);
             }
             $substitute = $match->tournament->registrations()->where('user_id', $substituteUserId)->where('status', 'substitute')->whereNotNull('checked_in_at')->first();
@@ -110,7 +110,7 @@ class BracketService
             }
             $absent = $match->tournament->registrations()->where('user_id', $absentUserId)->first();
             $this->clearDownstream($match);
-            $slot = $match->player_one_id === $absentUserId ? 'player_one_id' : 'player_two_id';
+            $slot = (int) $match->player_one_id === $absentUserId ? 'player_one_id' : 'player_two_id';
             $match->update([$slot => $substituteUserId, 'winner_id' => null, 'status' => 'pending']);
             $absent?->update(['status' => 'withdrawn']);
             $substitute->update(['status' => 'confirmed', 'seed' => $absent?->seed]);
