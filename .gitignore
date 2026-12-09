@@ -23,6 +23,8 @@
 /storage/*.key
 /storage/pail
 /vendor
+/database/database.sqlite
+/.env.render
 _ide_helper.php
 Homestead.json
 Homestead.yaml
