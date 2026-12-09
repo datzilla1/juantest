@@ -37,8 +37,7 @@ defineProps({
                         <Link :href="route('register')" class="button-secondary">Quiero competir</Link>
                     </div>
                     <div class="mt-10 flex gap-8 text-sm">
-                        <div><strong class="block text-2xl text-slate-100">{{ tournament.registrations.length }}/{{ tournament.player_limit }}</strong><span class="text-slate-500">jugadores</span></div>
-                        <div><strong class="block text-2xl text-slate-100">{{ tournament.matches.length }}</strong><span class="text-slate-500">partidas creadas</span></div>
+                        <div><strong class="block text-2xl text-slate-100">{{ tournament.registrations.filter((registration) => ['confirmed', 'active'].includes(registration.status)).length }}/{{ tournament.player_limit }}</strong><span class="text-slate-500">jugadores</span></div>
                         <div><strong class="block text-2xl text-slate-100">{{ formatDateOnly(tournament.starts_at, 'es-SV', { month: 'short', day: 'numeric' }) }}</strong><span class="text-slate-500">fecha global</span></div>
                     </div>
                 </section>
