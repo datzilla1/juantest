@@ -1,0 +1,1 @@
+var e=e=>typeof e==`string`?e.slice(0,10):e instanceof Date?e.toISOString().slice(0,10):``,t=(t,n=`es-SV`,r={dateStyle:`medium`})=>{let[i,a,o]=e(t).split(`-`).map(Number);return!i||!a||!o?``:new Intl.DateTimeFormat(n,r).format(new Date(i,a-1,o))};export{t as n,e as t};

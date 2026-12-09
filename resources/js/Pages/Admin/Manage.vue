@@ -1,8 +1,9 @@
 <script setup>
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
 import { Head, Link, useForm } from '@inertiajs/vue3';
+import { dateOnly } from '@/utils/date';
 const props = defineProps({ tournament: Object });
-const toInputDate = (value) => new Date(value).toISOString().slice(0, 10);
+const toInputDate = (value) => dateOnly(value);
 const form = useForm({ name: props.tournament.name, description: props.tournament.description || '', starts_at: toInputDate(props.tournament.starts_at), player_limit: props.tournament.player_limit, alternate_limit: props.tournament.alternate_limit, status: props.tournament.status, region: props.tournament.region, enabled_regions: props.tournament.enabled_regions || ['LAN'] });
 const regions = ['LAN', 'LAS', 'NA', 'BR', 'EUW', 'EUNE'];
 const save = () => form.patch(route('admin.tournaments.update', props.tournament.id));

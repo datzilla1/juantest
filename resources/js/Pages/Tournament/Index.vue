@@ -1,5 +1,6 @@
 <script setup>
 import { Head, Link } from '@inertiajs/vue3';
+import { formatDateOnly } from '@/utils/date';
 import GlobalNav from '../../Components/GlobalNav.vue';
 
 defineProps({ tournaments: { type: Array, default: () => [] } });
@@ -17,7 +18,7 @@ defineProps({ tournaments: { type: Array, default: () => [] } });
                 <article v-for="tournament in tournaments" :key="tournament.id" class="panel flex flex-col justify-between gap-5 sm:flex-row sm:items-center">
                     <div>
                         <p class="text-xl font-black text-slate-100">{{ tournament.name }}</p>
-                        <p class="mt-2 text-sm text-slate-500">{{ new Date(tournament.starts_at).toLocaleDateString('es-SV', { dateStyle: 'medium' }) }} · {{ tournament.registrations_count }} inscritos · {{ tournament.matches_count }} partidas</p>
+                        <p class="mt-2 text-sm text-slate-500">{{ formatDateOnly(tournament.starts_at) }} · {{ tournament.registrations_count }} inscritos · {{ tournament.matches_count }} partidas</p>
                     </div>
                     <Link :href="route('tournaments.show', tournament.id)" class="button-secondary">Ver bracket</Link>
                 </article>

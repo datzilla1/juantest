@@ -1,5 +1,6 @@
 <script setup>
 import { Head, Link } from '@inertiajs/vue3';
+import { formatDateOnly } from '@/utils/date';
 
 defineProps({
     canLogin: Boolean,
@@ -38,7 +39,7 @@ defineProps({
                     <div class="mt-10 flex gap-8 text-sm">
                         <div><strong class="block text-2xl text-slate-100">{{ tournament.registrations.length }}/{{ tournament.player_limit }}</strong><span class="text-slate-500">jugadores</span></div>
                         <div><strong class="block text-2xl text-slate-100">{{ tournament.matches.length }}</strong><span class="text-slate-500">partidas creadas</span></div>
-                        <div><strong class="block text-2xl text-slate-100">{{ new Date(tournament.starts_at).toLocaleDateString('es-SV', { month: 'short', day: 'numeric' }) }}</strong><span class="text-slate-500">fecha global</span></div>
+                        <div><strong class="block text-2xl text-slate-100">{{ formatDateOnly(tournament.starts_at, 'es-SV', { month: 'short', day: 'numeric' }) }}</strong><span class="text-slate-500">fecha global</span></div>
                     </div>
                 </section>
 
@@ -49,7 +50,7 @@ defineProps({
                     </div>
                     <div class="mt-8 rounded-2xl border border-slate-700 bg-slate-950/70 p-5">
                         <div class="flex items-center justify-between text-xs text-slate-500"><span>HORARIO GLOBAL</span><span>{{ tournament.region }}</span></div>
-                        <p class="mt-2 text-xl font-bold">{{ new Date(tournament.starts_at).toLocaleDateString('es-SV', { dateStyle: 'full' }) }}</p>
+                        <p class="mt-2 text-xl font-bold">{{ formatDateOnly(tournament.starts_at, 'es-SV', { dateStyle: 'full' }) }}</p>
                     </div>
                 </section>
             </main>
