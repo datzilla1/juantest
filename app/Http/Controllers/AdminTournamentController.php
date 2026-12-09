@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Tournament;
 use App\Models\User;
 use App\Services\BracketService;
+use App\Services\MatchPermissionService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
@@ -84,13 +85,17 @@ class AdminTournamentController extends Controller
         }
     }
 
-    public function show(Request $request, Tournament $tournament): Response
+    public function show(Request $request, Tournament $tournament, MatchPermissionService $permissions): Response
     {
+        $tournament->load(['registrations.user', 'matches.playerOne', 'matches.playerTwo', 'matches.winner', 'matches.moderator']);
+
         return Inertia::render('Admin/Tournament', [
-            'tournament' => $tournament->load(['registrations.user', 'matches.playerOne', 'matches.playerTwo', 'matches.winner', 'matches.moderator']),
+            'tournament' => $tournament,
             'moderators' => User::query()->whereIn('role', ['admin', 'mod'])->orderByRaw('role = \'admin\' desc')->orderByRaw('LOWER(name)')->orderBy('id')->get(['id', 'name', 'riot_id', 'role']),
             'substitutes' => $tournament->registrations()->where('status', 'substitute')->with('user:id,name,riot_id')->orderBy('created_at')->get(),
             'canRegenerate' => $request->user()->role === 'admin',
+            'editableMatchIds' => $permissions->editableMatchIds($request->user(), $tournament),
+            'isAdmin' => $request->user()->role === 'admin',
         ]);
     }
 

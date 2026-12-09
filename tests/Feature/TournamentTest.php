@@ -182,6 +182,45 @@ class TournamentTest extends TestCase
         $this->assertDatabaseHas('registrations', ['tournament_id' => $tournament->id, 'user_id' => $substitute->id, 'status' => 'confirmed']);
     }
 
+    public function test_moderators_can_edit_their_branch_once_it_reaches_the_next_round(): void
+    {
+        $admin = User::factory()->create(['role' => 'admin']);
+        $moderator = User::factory()->create(['role' => 'mod']);
+        $secondModerator = User::factory()->create(['role' => 'mod']);
+        $players = User::factory()->count(4)->create();
+        $tournament = Tournament::create(['created_by' => $admin->id, 'name' => 'Branch permissions test', 'starts_at' => now()->addDay(), 'player_limit' => 4, 'alternate_limit' => 0, 'status' => 'open', 'region' => 'LAN']);
+
+        foreach ($players as $index => $player) {
+            $tournament->registrations()->create(['user_id' => $player->id, 'status' => 'confirmed', 'seed' => $index + 1]);
+        }
+
+        app(BracketService::class)->generate($tournament);
+        $roundOne = $tournament->matches()->where('round', 1)->get()->filter(fn ($match) => $match->player_one_id && $match->player_two_id)->values();
+        $firstMatch = $roundOne->get(0);
+        $secondMatch = $roundOne->get(1);
+        $nextMatch = $tournament->matches()->where(function ($query) use ($firstMatch, $secondMatch) {
+            $query->whereIn('source_match_one_id', [$firstMatch->id, $secondMatch->id])
+                ->orWhereIn('source_match_two_id', [$firstMatch->id, $secondMatch->id]);
+        })->firstOrFail();
+
+        $this->actingAs($admin)->patch(route('matches.moderator', $firstMatch), ['moderator_id' => $moderator->id])->assertRedirect();
+        $this->actingAs($admin)->patch(route('matches.moderator', $secondMatch), ['moderator_id' => $secondModerator->id])->assertRedirect();
+
+        $this->actingAs($moderator)->patch(route('matches.update', $nextMatch), ['status' => 'in_progress'])->assertForbidden();
+
+        $this->actingAs($moderator)->patch(route('matches.update', $firstMatch), ['status' => 'finished', 'winner_id' => $firstMatch->player_one_id])->assertRedirect();
+        $this->actingAs($secondModerator)->patch(route('matches.update', $secondMatch), ['status' => 'finished', 'winner_id' => $secondMatch->player_one_id])->assertRedirect();
+
+        $firstMatch->refresh();
+        $secondMatch->refresh();
+        $nextMatch->refresh();
+        $this->assertContains($firstMatch->winner_id, [$nextMatch->player_one_id, $nextMatch->player_two_id]);
+        $this->assertContains($secondMatch->winner_id, [$nextMatch->player_one_id, $nextMatch->player_two_id]);
+
+        $this->actingAs($moderator)->patch(route('matches.update', $nextMatch), ['status' => 'finished', 'winner_id' => $firstMatch->winner_id])->assertRedirect();
+        $this->actingAs($secondModerator)->patch(route('matches.update', $nextMatch), ['status' => 'in_progress'])->assertForbidden();
+    }
+
     public function test_tournament_regions_are_restricted_until_admin_enables_them(): void
     {
         $admin = User::factory()->create(['role' => 'admin']);

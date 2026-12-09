@@ -3,11 +3,12 @@ namespace App\Http\Controllers;
 use App\Events\MatchUpdated;
 use App\Models\MatchModel;
 use App\Services\BracketService;
+use App\Services\MatchPermissionService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 class MatchController extends Controller {
-    public function update(Request $request, MatchModel $match, BracketService $brackets): RedirectResponse {
-        abort_unless($request->user()->role === 'admin' || $match->moderator_id === $request->user()->id, 403);
+    public function update(Request $request, MatchModel $match, BracketService $brackets, MatchPermissionService $permissions): RedirectResponse {
+        abort_unless($permissions->canEdit($request->user(), $match), 403);
         $data = $request->validate(['status' => ['required', 'in:pending,inviting,in_progress,finished'], 'winner_id' => ['nullable', 'integer'], 'vod_url' => ['nullable', 'url', 'max:500']]);
         $match = $brackets->updateResult($match, $data['winner_id'] ?? null, $data['status'], $data['vod_url'] ?? null);
         $match->tournament->matches()->with(['playerOne', 'playerTwo', 'winner', 'moderator'])->get()->each(fn ($changedMatch) => event(new MatchUpdated($changedMatch)));
@@ -26,9 +27,9 @@ class MatchController extends Controller {
         return back()->with('success', 'Moderador asignado a la partida.');
     }
 
-    public function replacePlayer(Request $request, MatchModel $match, BracketService $brackets): RedirectResponse
+    public function replacePlayer(Request $request, MatchModel $match, BracketService $brackets, MatchPermissionService $permissions): RedirectResponse
     {
-        abort_unless($request->user()->role === 'admin' || $match->moderator_id === $request->user()->id, 403);
+        abort_unless($permissions->canEdit($request->user(), $match), 403);
         $data = $request->validate([
             'absent_user_id' => ['required', 'integer'],
             'substitute_user_id' => ['required', 'integer', 'different:absent_user_id'],
