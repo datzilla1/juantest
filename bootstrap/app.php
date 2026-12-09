@@ -13,6 +13,10 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware): void {
+        // El hosting y los túneles HTTPS funcionan detrás de un proxy inverso.
+        // Confiar en sus encabezados permite generar assets y enlaces con HTTPS.
+        $middleware->trustProxies(at: '*');
+
         $middleware->alias([
             'admin' => \App\Http\Middleware\EnsureAdmin::class,
             'staff' => \App\Http\Middleware\EnsureStaff::class,
