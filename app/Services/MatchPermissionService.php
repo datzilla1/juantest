@@ -29,6 +29,12 @@ class MatchPermissionService
             || $assignedWinners->contains($match->player_two_id);
     }
 
+    public function canReplace(User $user, MatchModel $match): bool
+    {
+        return $user->role === 'admin'
+            || ((int) $match->moderator_id === (int) $user->id);
+    }
+
     public function editableMatchIds(User $user, Tournament $tournament): array
     {
         if ($user->role === 'admin') {

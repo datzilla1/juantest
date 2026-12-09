@@ -1,0 +1,1 @@
+import{E as e,_ as t,b as n,m as r,w as i}from"./app-CpREiZbw.js";import{t as a}from"./GlobalNav-BXRuViEj.js";var o={class:`authenticated-shell`},s={__name:`AuthenticatedLayout`,setup(s){return(s,c)=>(i(),t(`div`,o,[n(a),r(`main`,null,[e(s.$slots,`default`)])]))}};export{s as t};

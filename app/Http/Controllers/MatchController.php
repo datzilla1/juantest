@@ -29,13 +29,21 @@ class MatchController extends Controller {
 
     public function replacePlayer(Request $request, MatchModel $match, BracketService $brackets, MatchPermissionService $permissions): RedirectResponse
     {
-        abort_unless($permissions->canEdit($request->user(), $match), 403);
+        abort_unless($permissions->canReplace($request->user(), $match), 403);
         $data = $request->validate([
             'absent_user_id' => ['required', 'integer'],
             'substitute_user_id' => ['required', 'integer', 'different:absent_user_id'],
         ]);
         $changed = $brackets->replacePlayer($match, (int) $data['absent_user_id'], (int) $data['substitute_user_id']);
-        event(new MatchUpdated($changed->load(['playerOne', 'playerTwo', 'winner', 'moderator'])));
+        // Replacing a player can also clear or repopulate downstream matches.
+        // Broadcast the complete tournament state so every open bracket view
+        // removes the absent player and receives the updated branch.
+        $changed->tournament->matches()
+            ->with(['playerOne', 'playerTwo', 'winner', 'moderator'])
+            ->orderBy('round')
+            ->orderBy('match_number')
+            ->get()
+            ->each(fn ($changedMatch) => event(new MatchUpdated($changedMatch)));
         return back()->with('success', 'Jugador reemplazado por el suplente seleccionado.');
     }
 }

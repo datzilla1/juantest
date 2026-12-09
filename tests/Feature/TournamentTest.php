@@ -194,6 +194,38 @@ class TournamentTest extends TestCase
         $this->assertDatabaseHas('registrations', ['tournament_id' => $tournament->id, 'user_id' => $substitute->id, 'status' => 'confirmed']);
     }
 
+    public function test_replacing_a_player_updates_the_match_and_clears_its_downstream_branch(): void
+    {
+        $admin = User::factory()->create(['role' => 'admin']);
+        $moderator = User::factory()->create(['role' => 'mod']);
+        $players = User::factory()->count(4)->create();
+        $substitute = User::factory()->create();
+        $tournament = Tournament::create(['created_by' => $admin->id, 'name' => 'Replacement propagation test', 'starts_at' => now()->subMinute(), 'player_limit' => 4, 'alternate_limit' => 1, 'status' => 'in_progress', 'region' => 'LAN']);
+
+        foreach ($players as $index => $player) {
+            $tournament->registrations()->create(['user_id' => $player->id, 'status' => 'confirmed', 'seed' => $index + 1, 'checked_in_at' => now()]);
+        }
+        $tournament->registrations()->create(['user_id' => $substitute->id, 'status' => 'substitute', 'checked_in_at' => now()]);
+
+        app(BracketService::class)->generate($tournament);
+        $match = $tournament->matches()->where('round', 1)->whereNotNull('player_one_id')->whereNotNull('player_two_id')->firstOrFail();
+        $nextMatch = $tournament->matches()->where(function ($query) use ($match) {
+            $query->where('source_match_one_id', $match->id)->orWhere('source_match_two_id', $match->id);
+        })->firstOrFail();
+        $absentId = $match->player_one_id;
+
+        $this->actingAs($admin)->patch(route('matches.moderator', $match), ['moderator_id' => $moderator->id])->assertRedirect();
+        $this->actingAs($moderator)->post(route('matches.replace', $match), ['absent_user_id' => $absentId, 'substitute_user_id' => $substitute->id])->assertRedirect();
+
+        $match->refresh();
+        $nextMatch->refresh();
+        $this->assertSame($substitute->id, $match->player_one_id);
+        $this->assertNotSame($absentId, $match->player_one_id);
+        $this->assertNull($nextMatch->player_one_id);
+        $this->assertNull($nextMatch->player_two_id);
+        $this->assertSame('pending', $nextMatch->status);
+    }
+
     public function test_moderators_can_edit_their_branch_once_it_reaches_the_next_round(): void
     {
         $admin = User::factory()->create(['role' => 'admin']);
@@ -231,6 +263,25 @@ class TournamentTest extends TestCase
 
         $this->actingAs($moderator)->patch(route('matches.update', $nextMatch), ['status' => 'finished', 'winner_id' => $firstMatch->winner_id])->assertRedirect();
         $this->actingAs($secondModerator)->patch(route('matches.update', $nextMatch), ['status' => 'in_progress'])->assertForbidden();
+    }
+
+    public function test_only_the_assigned_moderator_or_admin_can_replace_a_player(): void
+    {
+        $admin = User::factory()->create(['role' => 'admin']);
+        $assigned = User::factory()->create(['role' => 'mod']);
+        $other = User::factory()->create(['role' => 'mod']);
+        $players = User::factory()->count(2)->create();
+        $substitute = User::factory()->create();
+        $tournament = Tournament::create(['created_by' => $admin->id, 'name' => 'Replacement permissions test', 'starts_at' => now()->subMinute(), 'player_limit' => 2, 'alternate_limit' => 1, 'status' => 'in_progress', 'region' => 'LAN']);
+        foreach ($players as $index => $player) $tournament->registrations()->create(['user_id' => $player->id, 'status' => 'confirmed', 'seed' => $index + 1, 'checked_in_at' => now()]);
+        $tournament->registrations()->create(['user_id' => $substitute->id, 'status' => 'substitute', 'checked_in_at' => now()]);
+        app(BracketService::class)->generate($tournament);
+        $match = $tournament->matches()->where('round', 1)->firstOrFail();
+        $this->actingAs($admin)->patch(route('matches.moderator', $match), ['moderator_id' => $assigned->id])->assertRedirect();
+
+        $payload = ['absent_user_id' => $players[0]->id, 'substitute_user_id' => $substitute->id];
+        $this->actingAs($other)->post(route('matches.replace', $match), $payload)->assertForbidden();
+        $this->actingAs($assigned)->post(route('matches.replace', $match), $payload)->assertRedirect();
     }
 
     public function test_tournament_regions_are_restricted_until_admin_enables_them(): void
