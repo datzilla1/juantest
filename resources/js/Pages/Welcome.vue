@@ -34,7 +34,7 @@ defineProps({
                     <h1 class="mt-5 max-w-2xl text-5xl font-black leading-[.98] tracking-tight sm:text-7xl">El próximo duelo empieza <span class="text-cyan-300">aquí.</span></h1>
                     <div class="mt-8 flex flex-wrap gap-3">
                         <Link :href="route('tournaments.show', tournament.id)" class="button-primary">Ver bracket en vivo →</Link>
-                        <Link :href="route('register')" class="button-secondary">Quiero competir</Link>
+                        <Link v-if="!['closed', 'in_progress'].includes(tournament.status)" :href="route('register')" class="button-secondary">Quiero competir</Link>
                     </div>
                     <div class="mt-10 flex gap-8 text-sm">
                         <div><strong class="block text-2xl text-slate-100">{{ tournament.registrations.filter((registration) => ['confirmed', 'active'].includes(registration.status)).length }}/{{ tournament.player_limit }}</strong><span class="text-slate-500">jugadores</span></div>

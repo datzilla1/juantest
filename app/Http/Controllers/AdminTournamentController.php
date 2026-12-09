@@ -79,9 +79,12 @@ class AdminTournamentController extends Controller
 
     private function reclassifyRegistrations(Tournament $tournament): void
     {
-        $registrations = $tournament->registrations()->oldest('created_at')->oldest('id')->get();
+        $registrations = $tournament->registrations()->where('status', '!=', 'withdrawn')->oldest('created_at')->oldest('id')->get();
         foreach ($registrations as $index => $registration) {
-            $registration->update(['status' => $index < $tournament->player_limit ? 'confirmed' : 'substitute', 'seed' => $index < $tournament->player_limit ? $index + 1 : null]);
+            $status = $index < $tournament->player_limit
+                ? 'confirmed'
+                : ($index < $tournament->player_limit + $tournament->alternate_limit ? 'substitute' : 'pending');
+            $registration->update(['status' => $status, 'seed' => $status === 'confirmed' ? $index + 1 : null]);
         }
     }
 

@@ -157,6 +157,26 @@ class TournamentTest extends TestCase
         $this->assertSame(2, $tournament->registrations()->where('status', 'substitute')->count());
     }
 
+    public function test_registration_remains_pending_after_starter_and_substitute_limits_are_full(): void
+    {
+        $admin = User::factory()->create(['role' => 'admin']);
+        $tournament = Tournament::create(['created_by' => $admin->id, 'name' => 'Overflow test', 'starts_at' => now()->addDay(), 'player_limit' => 2, 'alternate_limit' => 1, 'status' => 'open', 'region' => 'LAN']);
+        $players = User::factory()->count(4)->create();
+
+        foreach ($players as $player) {
+            $this->actingAs($player)->post(route('tournaments.register', $tournament))->assertRedirect();
+        }
+
+        $this->assertSame(2, $tournament->registrations()->where('status', 'confirmed')->count());
+        $this->assertSame(1, $tournament->registrations()->where('status', 'substitute')->count());
+        $this->assertSame(1, $tournament->registrations()->where('status', 'pending')->count());
+
+        $this->actingAs($admin)->patch(route('admin.tournaments.update', $tournament), ['name' => $tournament->name, 'description' => '', 'starts_at' => $tournament->starts_at->format('Y-m-d H:i:s'), 'player_limit' => 3, 'alternate_limit' => 1, 'status' => 'open', 'region' => 'LAN', 'enabled_regions' => ['LAN']])->assertRedirect();
+        $this->assertSame(3, $tournament->fresh()->registrations()->where('status', 'confirmed')->count());
+        $this->assertSame(1, $tournament->fresh()->registrations()->where('status', 'substitute')->count());
+        $this->assertSame(0, $tournament->fresh()->registrations()->where('status', 'pending')->count());
+    }
+
     public function test_admin_can_assign_a_moderator_and_only_that_moderator_can_update_the_match(): void
     {
         $admin = User::factory()->create(['role' => 'admin']);

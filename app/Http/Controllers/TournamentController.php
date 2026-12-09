@@ -22,8 +22,9 @@ class TournamentController extends Controller {
         if ($existing) return back()->with('success', 'Ya estabas inscrito.');
         $confirmed = $tournament->registrations()->where('status', 'confirmed')->count();
         $substitutes = $tournament->registrations()->where('status', 'substitute')->count();
-        $status = $confirmed < $tournament->player_limit ? 'confirmed' : 'substitute';
-        abort_if($status === 'substitute' && $substitutes >= $tournament->alternate_limit, 422, 'El torneo ya no tiene cupos disponibles.');
+        $status = $confirmed < $tournament->player_limit
+            ? 'confirmed'
+            : ($substitutes < $tournament->alternate_limit ? 'substitute' : 'pending');
         $registration = Registration::create(['tournament_id' => $tournament->id, 'user_id' => $request->user()->id, 'status' => $status, 'seed' => $status === 'confirmed' ? $confirmed + 1 : null]);
         $freshTournament = $tournament->fresh();
         if ($freshTournament->matches()->doesntExist()) {
@@ -31,7 +32,12 @@ class TournamentController extends Controller {
         } else {
             $brackets->fillRegisteredSlots($freshTournament);
         }
-        return back()->with('success', $status === 'confirmed' ? 'Inscripción confirmada como titular.' : 'Inscripción guardada como suplente.');
+        $message = match ($status) {
+            'confirmed' => 'Inscripción confirmada como titular.',
+            'substitute' => 'Inscripción guardada como suplente.',
+            default => 'Inscripción recibida. El administrador decidirá su participación.',
+        };
+        return back()->with('success', $message);
     }
     public function checkIn(Request $request, Tournament $tournament): RedirectResponse {
         $registration = Registration::where('tournament_id', $tournament->id)->where('user_id', $request->user()->id)->firstOrFail();
