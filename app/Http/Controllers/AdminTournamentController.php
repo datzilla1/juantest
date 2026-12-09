@@ -87,7 +87,14 @@ class AdminTournamentController extends Controller
 
     public function show(Request $request, Tournament $tournament, MatchPermissionService $permissions): Response
     {
-        $tournament->load(['registrations.user', 'matches.playerOne', 'matches.playerTwo', 'matches.winner', 'matches.moderator']);
+        $tournament->load([
+            'registrations.user',
+            'matches' => fn ($query) => $query->orderBy('round')->orderBy('match_number'),
+            'matches.playerOne',
+            'matches.playerTwo',
+            'matches.winner',
+            'matches.moderator',
+        ]);
 
         return Inertia::render('Admin/Tournament', [
             'tournament' => $tournament,

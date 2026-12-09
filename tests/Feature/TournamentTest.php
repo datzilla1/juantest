@@ -49,6 +49,18 @@ class TournamentTest extends TestCase
         $this->assertTrue($matches->every(fn ($match) => $match->status === 'pending'));
     }
 
+    public function test_generated_matches_have_stable_numbering_inside_each_round(): void
+    {
+        $admin = User::factory()->create(['role' => 'admin']);
+        $tournament = Tournament::create(['created_by' => $admin->id, 'name' => 'Ordering test', 'starts_at' => now()->addDay(), 'player_limit' => 8, 'alternate_limit' => 0, 'status' => 'open', 'region' => 'LAN']);
+
+        app(BracketService::class)->generate($tournament);
+
+        foreach ([1 => 4, 2 => 2, 3 => 1] as $round => $count) {
+            $this->assertSame(range(1, $count), $tournament->matches()->where('round', $round)->orderBy('match_number')->pluck('match_number')->all());
+        }
+    }
+
     public function test_riot_id_generates_the_expected_opgg_url(): void
     {
         $player = User::factory()->create(['riot_id' => 'Datzi#50322', 'region' => 'LAN']);

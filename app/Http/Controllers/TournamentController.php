@@ -11,7 +11,7 @@ use Inertia\Response;
 class TournamentController extends Controller {
     public function index(): Response { return Inertia::render('Tournament/Index', ['tournaments' => Tournament::withCount(['registrations', 'matches'])->latest('starts_at')->get()]); }
     public function generateBracket(Request $request, Tournament $tournament): RedirectResponse { abort_unless($request->user()->role === 'admin', 403); app(BracketService::class)->generate($tournament); return back()->with('success', 'Bracket generado con todos los espacios disponibles.'); }
-    public function show(Tournament $tournament, BracketService $brackets): Response { $brackets->resolveByes($tournament); return Inertia::render('Tournament/Show', ['tournament' => $tournament->fresh()->load(['registrations.user', 'matches.playerOne', 'matches.playerTwo', 'matches.moderator'])]); }
+    public function show(Tournament $tournament, BracketService $brackets): Response { $brackets->resolveByes($tournament); return Inertia::render('Tournament/Show', ['tournament' => $tournament->fresh()->load(['registrations.user', 'matches' => fn ($query) => $query->orderBy('round')->orderBy('match_number'), 'matches.playerOne', 'matches.playerTwo', 'matches.moderator'])]); }
     public function register(Request $request, Tournament $tournament, BracketService $brackets): RedirectResponse {
         if ($tournament->status !== 'open') {
             throw ValidationException::withMessages(['registration' => 'Las inscripciones todavía no están abiertas para este torneo.']);

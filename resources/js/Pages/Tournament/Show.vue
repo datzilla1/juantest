@@ -15,9 +15,10 @@ let resizeObserver;
 
 const statusLabel = { pending: 'Pendiente', inviting: 'Invitando', in_progress: 'En curso', finished: 'Finalizada' };
 const roundName = (matchCount) => ({ 1: 'Final', 2: 'Semifinales', 4: 'Cuartos de final', 8: 'Octavos de final' }[matchCount] || 'Ronda de ' + (matchCount * 2));
+const orderedMatches = computed(() => [...props.tournament.matches].sort((a, b) => Number(a.round) - Number(b.round) || Number(a.match_number) - Number(b.match_number) || Number(a.id) - Number(b.id)));
 const rounds = computed(() => {
     const grouped = {};
-    for (const match of props.tournament.matches) (grouped[match.round] ||= []).push(match);
+    for (const match of orderedMatches.value) (grouped[match.round] ||= []).push(match);
     return Object.entries(grouped).sort(([first], [second]) => Number(first) - Number(second)).map(([round, matches]) => ({ round: Number(round), name: roundName(matches.length), matches }));
 });
 const completedCount = computed(() => props.tournament.matches.filter((match) => match.status === 'finished' && match.player_one && match.player_two).length);
