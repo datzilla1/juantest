@@ -36,9 +36,11 @@ class AdminTournamentController extends Controller
         $data['starts_at'] = Carbon::parse($data['starts_at'])->startOfDay();
         abort_unless(in_array($data['region'], $data['enabled_regions'], true), 422, 'La región principal debe estar habilitada.');
         $limitChanged = $tournament->player_limit !== (int) $data['player_limit'];
+        $statusChanged = $tournament->status !== $data['status'];
         $tournament->update($data);
         $this->reclassifyRegistrations($tournament);
-        if ($limitChanged && $tournament->registrations()->exists()) $brackets->generate($tournament);
+        $shouldRefreshBracket = $limitChanged || ($statusChanged && in_array($data['status'], ['closed', 'in_progress'], true));
+        if ($shouldRefreshBracket) $brackets->generate($tournament);
         return back()->with('success', 'Configuración y cupos actualizados.');
     }
 

@@ -177,6 +177,25 @@ class TournamentTest extends TestCase
         $this->assertSame(0, $tournament->fresh()->registrations()->where('status', 'pending')->count());
     }
 
+    public function test_closing_or_starting_a_tournament_refreshes_its_bracket_automatically(): void
+    {
+        $admin = User::factory()->create(['role' => 'admin']);
+        $players = User::factory()->count(3)->create();
+        $tournament = Tournament::create(['created_by' => $admin->id, 'name' => 'Automatic bracket test', 'starts_at' => now()->addDay(), 'player_limit' => 4, 'alternate_limit' => 1, 'status' => 'open', 'region' => 'LAN']);
+
+        foreach ($players as $index => $player) {
+            $tournament->registrations()->create(['user_id' => $player->id, 'status' => 'confirmed', 'seed' => $index + 1]);
+        }
+
+        $payload = ['name' => $tournament->name, 'description' => '', 'starts_at' => $tournament->starts_at->format('Y-m-d H:i:s'), 'player_limit' => 4, 'alternate_limit' => 1, 'status' => 'closed', 'region' => 'LAN', 'enabled_regions' => ['LAN']];
+        $this->actingAs($admin)->patch(route('admin.tournaments.update', $tournament), $payload)->assertRedirect();
+        $this->assertSame(2, $tournament->fresh()->matches()->where('round', 1)->count());
+
+        $payload['status'] = 'in_progress';
+        $this->actingAs($admin)->patch(route('admin.tournaments.update', $tournament), $payload)->assertRedirect();
+        $this->assertTrue($tournament->fresh()->matches()->where('round', 1)->where('status', 'finished')->exists());
+    }
+
     public function test_admin_can_assign_a_moderator_and_only_that_moderator_can_update_the_match(): void
     {
         $admin = User::factory()->create(['role' => 'admin']);
