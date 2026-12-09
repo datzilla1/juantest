@@ -16,6 +16,8 @@ php artisan migrate --force
 
 Si el plan de prueba no permite comandos SSH, se debe ejecutar primero el proyecto localmente contra MySQL y exportar las tablas desde phpMyAdmin para importarlas en InfinityFree.
 
+También puedes importar directamente `database/infinityfree-mysql.sql` desde la pestaña **Importar** de phpMyAdmin. Debe hacerse sobre la base vacía recién creada. Este archivo solo crea la estructura; no crea usuarios ni torneos.
+
 ## 2. Preparar los archivos
 
 Desde el proyecto local:
