@@ -35,7 +35,7 @@ class TournamentController extends Controller {
         $message = match ($status) {
             'confirmed' => 'Inscripción confirmada como titular.',
             'substitute' => 'Inscripción guardada como suplente.',
-            default => 'Inscripción recibida. El administrador decidirá su participación.',
+            default => 'Inscripción recibida: los titulares y suplentes están completos. El administrador decidirá si aumenta las plazas; registrarte no garantiza participación.',
         };
         return back()->with('success', $message);
     }

@@ -65,3 +65,4 @@ body { background: #020617; color: #e2e8f0; }
 .global-mobile-menu { position: absolute; top: 100%; left: 0; right: 0; border-top: 1px solid #283440; background: #111922; padding: .8rem 1rem; box-shadow: 0 16px 35px #0008; }
 .global-mobile-menu a, .global-mobile-menu button { display: block; width: 100%; padding: .7rem 0; color: #cbd5e1; text-align: left; }
 .global-mobile-menu a:hover, .global-mobile-menu button:hover { color: #f2cc63; }
+.home-page { background: radial-gradient(circle at top right, rgba(213,168,61,.12), transparent 38%), radial-gradient(circle at bottom left, rgba(34,211,238,.10), transparent 35%), linear-gradient(180deg, #050505 0%, #050505 72%, #081419 100%); }

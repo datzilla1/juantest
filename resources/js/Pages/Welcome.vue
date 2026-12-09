@@ -12,9 +12,9 @@ defineProps({
 <template>
     <Head :title="tournament?.name || 'JuaneiroTV'" />
 
-    <div class="min-h-screen overflow-hidden bg-[#050505] text-slate-100">
+    <div class="home-page relative min-h-screen overflow-hidden text-slate-100">
         <div class="absolute inset-0 bg-[radial-gradient(circle_at_top_right,_rgba(213,168,61,.12),_transparent_38%),radial-gradient(circle_at_bottom_left,_rgba(34,211,238,.10),_transparent_35%)]"></div>
-        <div class="relative mx-auto max-w-7xl px-5 py-6 sm:px-8">
+        <div class="relative z-10 mx-auto flex min-h-screen w-full max-w-7xl flex-col px-5 py-6 sm:px-8">
             <header class="flex items-center justify-between">
                 <Link href="/" class="flex items-center gap-3">
                     <img src="/images/juaneirotv-avatar.png" alt="JuaneiroTV" class="brand-avatar brand-avatar-lg">
@@ -28,7 +28,7 @@ defineProps({
                 </nav>
             </header>
 
-            <main v-if="tournament" class="grid items-center gap-12 py-20 lg:grid-cols-[1fr_1.1fr]">
+            <main v-if="tournament" class="flex-1 grid items-center gap-12 py-20 lg:grid-cols-[1fr_1.1fr] lg:py-24">
                 <section>
                     <p class="eyebrow text-cyan-300">JUANEIROTV · LEAGUE OF LEGENDS · {{ tournament.region }}</p>
                     <h1 class="mt-5 max-w-2xl text-5xl font-black leading-[.98] tracking-tight sm:text-7xl">El próximo duelo empieza <span class="text-cyan-300">aquí.</span></h1>
@@ -54,13 +54,13 @@ defineProps({
                 </section>
             </main>
 
-            <div v-else class="py-32 text-center">
+            <div v-else class="flex-1 py-32 text-center">
                 <p class="eyebrow">JUANEIROTV</p>
                 <h1 class="mt-4 text-5xl font-black">Bienvenido a la comunidad de JuaneiroTV</h1>
                 <Link :href="route('register')" class="button-primary mt-8 inline-block">Únete a la comunidad</Link>
             </div>
 
-            <footer class="border-t border-slate-800 py-6 text-sm text-slate-500">Torneos 1v1 de JuaneiroTV · Riot ID · Brackets en vivo · Moderación coordinada</footer>
+            <footer class="mt-auto border-t border-slate-800 py-6 text-sm text-slate-500">Torneos 1v1 de JuaneiroTV · Riot ID · Brackets en vivo · Moderación coordinada</footer>
         </div>
     </div>
 </template>
