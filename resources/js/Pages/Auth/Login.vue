@@ -1,0 +1,11 @@
+<script setup>
+import Checkbox from '@/Components/Checkbox.vue';
+import GuestLayout from '@/Layouts/GuestLayout.vue';
+import InputError from '@/Components/InputError.vue';
+import PasswordInput from '@/Components/PasswordInput.vue';
+import { Head, Link, useForm } from '@inertiajs/vue3';
+defineProps({ canResetPassword: Boolean, status: String });
+const form = useForm({ email: '', password: '', remember: false });
+const submit = () => form.post(route('login'), { onFinish: () => form.reset('password') });
+</script>
+<template><GuestLayout><Head title="Iniciar sesión" /><div class="mb-8"><p class="eyebrow text-cyan-300">BIENVENIDO DE VUELTA</p><h2 class="mt-3 text-3xl font-black">Bienvenido a JuaneiroTV</h2><p class="mt-2 text-sm leading-6 text-slate-400">Consulta tus cruces, check-in y resultados desde un solo lugar.</p></div><div v-if="status" class="mb-4 rounded-lg border border-emerald-400/20 bg-emerald-400/10 p-3 text-sm text-emerald-300">{{ status }}</div><form class="space-y-5" @submit.prevent="submit"><div><label for="email" class="auth-label">Correo electrónico</label><input id="email" v-model="form.email" class="auth-input mt-2" type="text" required autofocus autocomplete="username" placeholder="tu@correo.com"><InputError class="mt-2" :message="form.errors.email" /></div><div><div class="flex items-center justify-between"><label for="password" class="auth-label">Contraseña</label><Link v-if="canResetPassword" :href="route('password.request')" class="text-xs text-cyan-300 hover:text-cyan-200">¿La olvidaste?</Link></div><PasswordInput id="password" v-model="form.password" autocomplete="current-password" placeholder="••••••••" /><InputError class="mt-2" :message="form.errors.password" /></div><label class="flex items-center gap-2 text-sm text-slate-400"><Checkbox name="remember" v-model:checked="form.remember" /> Mantener mi sesión</label><button class="button-primary w-full" :disabled="form.processing">{{ form.processing ? 'Entrando…' : 'Iniciar sesión' }}</button><p v-if="form.hasErrors" class="text-center text-sm text-rose-300">Revisa los datos e inténtalo de nuevo.</p></form><p class="mt-8 text-center text-sm text-slate-500">¿Aún no tienes cuenta? <Link :href="route('register')" class="font-bold text-cyan-300 hover:text-cyan-200">Crea tu perfil</Link></p></GuestLayout></template>

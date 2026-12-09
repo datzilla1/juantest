@@ -1,0 +1,9 @@
+<script setup>
+import { Head, Link } from '@inertiajs/vue3';
+defineProps({ player: Object, history: Array, stats: Object });
+</script>
+
+<template>
+    <Head :title="`${player.name} · Perfil`" />
+    <div class="bracket-page min-h-screen"><header class="bracket-nav"><Link href="/" class="bracket-brand"><img src="/images/juaneirotv-avatar.png" alt="JuaneiroTV" class="brand-avatar"><span>JUANEIROTV</span></Link><nav class="hidden items-center gap-7 md:flex"><Link href="/" class="bracket-nav-link">Inicio</Link><Link :href="route('live')" class="bracket-nav-link">Directo</Link><Link :href="route('rules')" class="bracket-nav-link">Reglas</Link></nav></header><main class="mx-auto max-w-5xl px-5 py-10 sm:px-10"><p class="eyebrow text-cyan-300">PERFIL COMPETITIVO</p><h1 class="mt-2 text-4xl font-black">{{ player.name }}</h1><p class="mt-2 text-slate-400">{{ player.riot_id || 'Riot ID no configurado' }} · {{ player.region || '—' }}</p><a v-if="player.opgg_url" :href="player.opgg_url" target="_blank" rel="noopener noreferrer" class="button-primary mt-5 inline-flex">Abrir OP.GG ↗</a><div class="mt-8 grid gap-4 sm:grid-cols-2"><div class="stat-card"><span>Partidas finalizadas</span><strong>{{ stats.matches }}</strong></div><div class="stat-card"><span>Victorias</span><strong>{{ stats.wins }}</strong></div></div><section class="panel mt-8"><p class="eyebrow">HISTORIAL</p><h2 class="section-title mt-2">Torneos jugados</h2><div v-if="!history.length" class="empty-state py-10">Todavía no hay participaciones.</div><div v-else class="mt-5 space-y-3"><article v-for="entry in history" :key="entry.id" class="admin-tournament-row"><span class="font-bold">{{ entry.tournament.name }}</span><span class="status-pill status-pending">{{ entry.status }}</span></article></div></section></main></div>
+</template>
