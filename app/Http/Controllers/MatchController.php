@@ -8,8 +8,9 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 class MatchController extends Controller {
     public function update(Request $request, MatchModel $match, BracketService $brackets, MatchPermissionService $permissions): RedirectResponse {
-        abort_unless($permissions->canEdit($request->user(), $match), 403);
         $data = $request->validate(['status' => ['required', 'in:pending,inviting,in_progress,finished'], 'winner_id' => ['nullable', 'integer'], 'vod_url' => ['nullable', 'url', 'max:500']]);
+        $isReset = $data['status'] === 'pending' && empty($data['winner_id']);
+        abort_unless($isReset ? $permissions->canReset($request->user(), $match) : $permissions->canEdit($request->user(), $match), 403);
         $match = $brackets->updateResult($match, $data['winner_id'] ?? null, $data['status'], $data['vod_url'] ?? null);
         $match->tournament->matches()->with(['playerOne', 'playerTwo', 'winner', 'moderator'])->get()->each(fn ($changedMatch) => event(new MatchUpdated($changedMatch)));
         return back()->with('success', 'Partida actualizada.');

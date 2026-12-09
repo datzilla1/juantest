@@ -284,6 +284,29 @@ class TournamentTest extends TestCase
         $this->actingAs($assigned)->post(route('matches.replace', $match), $payload)->assertRedirect();
     }
 
+    public function test_only_the_assigned_moderator_or_admin_can_revert_a_finished_match(): void
+    {
+        $admin = User::factory()->create(['role' => 'admin']);
+        $assigned = User::factory()->create(['role' => 'mod']);
+        $other = User::factory()->create(['role' => 'mod']);
+        $players = User::factory()->count(2)->create();
+        $tournament = Tournament::create(['created_by' => $admin->id, 'name' => 'Reset permissions test', 'starts_at' => now()->subMinute(), 'player_limit' => 2, 'alternate_limit' => 0, 'status' => 'in_progress', 'region' => 'LAN']);
+
+        foreach ($players as $index => $player) {
+            $tournament->registrations()->create(['user_id' => $player->id, 'status' => 'confirmed', 'seed' => $index + 1, 'checked_in_at' => now()]);
+        }
+
+        app(BracketService::class)->generate($tournament);
+        $match = $tournament->matches()->where('round', 1)->firstOrFail();
+        $this->actingAs($admin)->patch(route('matches.moderator', $match), ['moderator_id' => $assigned->id])->assertRedirect();
+        $this->actingAs($assigned)->patch(route('matches.update', $match), ['status' => 'finished', 'winner_id' => $match->player_one_id])->assertRedirect();
+
+        $this->actingAs($other)->patch(route('matches.update', $match), ['status' => 'pending', 'winner_id' => null])->assertForbidden();
+        $this->actingAs($assigned)->patch(route('matches.update', $match), ['status' => 'pending', 'winner_id' => null])->assertRedirect();
+
+        $this->assertDatabaseHas('matches', ['id' => $match->id, 'status' => 'pending', 'winner_id' => null]);
+    }
+
     public function test_tournament_regions_are_restricted_until_admin_enables_them(): void
     {
         $admin = User::factory()->create(['role' => 'admin']);

@@ -35,6 +35,13 @@ class MatchPermissionService
             || ((int) $match->moderator_id === (int) $user->id);
     }
 
+    public function canReset(User $user, MatchModel $match): bool
+    {
+        return $match->status === 'finished'
+            && ($user->role === 'admin'
+            || ((int) $match->moderator_id === (int) $user->id));
+    }
+
     public function editableMatchIds(User $user, Tournament $tournament): array
     {
         if ($user->role === 'admin') {
