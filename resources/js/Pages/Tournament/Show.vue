@@ -13,6 +13,9 @@ const connectorViewBox = ref('0 0 1200 680');
 const exporting = ref(false);
 const showRules = ref(false);
 let resizeObserver;
+let isPanning = false;
+let panStartX = 0;
+let panStartScrollLeft = 0;
 
 const statusLabel = { pending: 'Pendiente', inviting: 'Invitando', in_progress: 'En curso', finished: 'Finalizada' };
 const roundName = (matchCount) => ({ 1: 'Final', 2: 'Semifinales', 4: 'Cuartos de final', 8: 'Octavos de final' }[matchCount] || 'Ronda de ' + (matchCount * 2));
@@ -73,6 +76,25 @@ function refreshConnectors() {
 }
 
 const scheduleConnectorRefresh = () => nextTick(() => requestAnimationFrame(refreshConnectors));
+const startPan = (event) => {
+    if (event.button !== 0 || event.target.closest('a,button,input,select,textarea')) return;
+    const flow = bracketFlow.value;
+    if (!flow) return;
+    isPanning = true;
+    panStartX = event.clientX;
+    panStartScrollLeft = flow.scrollLeft;
+    flow.classList.add('is-panning');
+    flow.setPointerCapture?.(event.pointerId);
+};
+const movePan = (event) => {
+    if (!isPanning || !bracketFlow.value) return;
+    bracketFlow.value.scrollLeft = panStartScrollLeft - (event.clientX - panStartX);
+};
+const endPan = () => {
+    if (!isPanning) return;
+    isPanning = false;
+    bracketFlow.value?.classList.remove('is-panning');
+};
 const downloadPng = async () => {
     exporting.value = true;
     try {
@@ -97,11 +119,21 @@ onMounted(async () => {
     await nextTick();
     scheduleConnectorRefresh();
     resizeObserver = new ResizeObserver(scheduleConnectorRefresh);
-    if (bracketFlow.value) resizeObserver.observe(bracketFlow.value);
+    if (bracketFlow.value) {
+        resizeObserver.observe(bracketFlow.value);
+        bracketFlow.value.addEventListener('pointerdown', startPan);
+        bracketFlow.value.addEventListener('pointermove', movePan);
+        bracketFlow.value.addEventListener('pointerup', endPan);
+        bracketFlow.value.addEventListener('pointercancel', endPan);
+    }
     window.Echo?.channel('tournament.' + props.tournament.id).listen('.match.updated', applyMatchUpdate);
 });
 onUnmounted(() => {
     resizeObserver?.disconnect();
+    bracketFlow.value?.removeEventListener('pointerdown', startPan);
+    bracketFlow.value?.removeEventListener('pointermove', movePan);
+    bracketFlow.value?.removeEventListener('pointerup', endPan);
+    bracketFlow.value?.removeEventListener('pointercancel', endPan);
     window.Echo?.leave('tournament.' + props.tournament.id);
 });
 </script>

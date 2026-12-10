@@ -40,7 +40,8 @@ body { background: #020617; color: #e2e8f0; }
 .loading-spinner { height: 2rem; width: 2rem; border: 3px solid #334554; border-top-color: #22d3ee; border-radius: 999px; animation: juaneiro-spin .8s linear infinite; }
 @keyframes juaneiro-spin { to { transform: rotate(360deg); } }
 .global-nav { position: relative; z-index: 20; }
-.bracket-flow { overflow-x: auto; }
+.bracket-flow { overflow-x: auto; cursor: grab; touch-action: pan-y; user-select: none; }
+.bracket-flow.is-panning { cursor: grabbing; }
 .bracket-flow .bracket-columns { width: max-content; min-width: 100%; overflow: visible; align-items: stretch; }
 .bracket-flow .bracket-column { display: flex; min-height: 680px; flex-direction: column; padding-top: 4rem !important; }
 .bracket-flow .bracket-match-stack { display: grid; flex: 1; grid-auto-rows: 1fr; gap: 0 !important; min-height: 0; }
