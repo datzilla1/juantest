@@ -27,12 +27,23 @@ class PublicProfileController extends Controller
             ];
         })->sortByDesc(fn ($entry) => $entry['tournament']->starts_at)->values();
 
+        $playedMatches = $matches->where('status', 'finished')->filter(fn ($match) => $match->player_one_id && $match->player_two_id);
+        $matchWins = $playedMatches->where('winner_id', $user->id)->count();
+        $completedTournaments = $history->filter(fn ($entry) => $entry['tournament']->status === 'finished');
+        $tournamentWins = $history->where('won', true)->count();
+
         return Inertia::render('Players/Show', [
             'player' => $user->only(['id', 'name', 'riot_id', 'region', 'avatar_url', 'opgg_url']),
             'history' => $history,
             'stats' => [
-                'matches' => $matches->where('status', 'finished')->count(),
-                'championships' => $history->where('won', true)->count(),
+                'matches' => $playedMatches->count(),
+                'championships' => $tournamentWins,
+                'match_wins' => $matchWins,
+                'match_losses' => $playedMatches->count() - $matchWins,
+                'match_winrate' => $playedMatches->count() ? round(($matchWins / $playedMatches->count()) * 100, 1) : 0,
+                'tournament_wins' => $tournamentWins,
+                'tournament_losses' => $completedTournaments->count() - $tournamentWins,
+                'tournament_winrate' => $completedTournaments->count() ? round(($tournamentWins / $completedTournaments->count()) * 100, 1) : 0,
             ],
         ]);
     }
