@@ -13,23 +13,16 @@ class PublicProfileController extends Controller
     {
         $matches = MatchModel::query()->where(function ($query) use ($user) {
             $query->where('player_one_id', $user->id)->orWhere('player_two_id', $user->id);
-        })->with('tournament:id,name,starts_at,status')->get();
+        })->with('tournament:id,name,starts_at,status,champion_id')->get();
 
         abort_if($matches->isEmpty(), 404);
 
-        $finalRoundByTournament = $matches->groupBy('tournament_id')
-            ->map(fn ($tournamentMatches) => $tournamentMatches->max('round'));
-        $wonTournamentIds = $matches
-            ->filter(fn ($match) => $match->winner_id === $user->id && $match->round === $finalRoundByTournament[$match->tournament_id])
-            ->pluck('tournament_id')
-            ->unique();
-
-        $history = $matches->groupBy('tournament_id')->map(function ($tournamentMatches) use ($wonTournamentIds) {
+        $history = $matches->groupBy('tournament_id')->map(function ($tournamentMatches) use ($user) {
             $tournament = $tournamentMatches->first()->tournament;
 
             return [
                 'id' => $tournament->id,
-                'won' => $wonTournamentIds->contains($tournament->id),
+                'won' => (int) $tournament->champion_id === (int) $user->id,
                 'tournament' => $tournament,
             ];
         })->sortByDesc(fn ($entry) => $entry['tournament']->starts_at)->values();
@@ -39,7 +32,7 @@ class PublicProfileController extends Controller
             'history' => $history,
             'stats' => [
                 'matches' => $matches->where('status', 'finished')->count(),
-                'wins' => $matches->where('status', 'finished')->where('winner_id', $user->id)->count(),
+                'championships' => $history->where('won', true)->count(),
             ],
         ]);
     }

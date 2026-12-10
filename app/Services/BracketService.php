@@ -12,6 +12,7 @@ class BracketService
     public function generate(Tournament $tournament): void
     {
         DB::transaction(function () use ($tournament) {
+            $tournament->update(['champion_id' => null]);
             $tournament->matches()->delete();
             // The bracket is created from the configured capacity, not from the
             // current registrations. Empty positions remain available as TBD
@@ -127,7 +128,13 @@ class BracketService
             if ($winnerId && !in_array($winnerId, [$match->player_one_id, $match->player_two_id], true)) throw ValidationException::withMessages(['winner_id' => 'El ganador debe ser uno de los jugadores de la partida.']);
             $this->clearDownstream($match);
             $match->update(['winner_id' => $winnerId, 'status' => $status, 'vod_url' => $vodUrl]);
-            if ($status === 'finished' && $winnerId) $this->advanceWinner($match->fresh());
+            if ($status === 'finished' && $winnerId) {
+                $freshMatch = $match->fresh();
+                $this->advanceWinner($freshMatch);
+                $this->recordChampionIfFinal($freshMatch);
+            } elseif ($status !== 'finished' && $match->round === $this->finalRound($match->tournament_id)) {
+                $match->tournament()->update(['champion_id' => null]);
+            }
             return $match->fresh();
         });
     }
@@ -138,7 +145,11 @@ class BracketService
             if ($match->player_one_id && !$match->player_two_id) $match->update(['winner_id' => $match->player_one_id, 'status' => 'finished']);
             if (!$match->player_one_id && $match->player_two_id) $match->update(['winner_id' => $match->player_two_id, 'status' => 'finished']);
         }
-        if ($match->fresh()->winner_id) $this->advanceWinner($match->fresh());
+        if ($match->fresh()->winner_id) {
+            $freshMatch = $match->fresh();
+            $this->advanceWinner($freshMatch);
+            $this->recordChampionIfFinal($freshMatch);
+        }
     }
 
     private function advanceWinner(MatchModel $match): void
@@ -168,6 +179,18 @@ class BracketService
         $size = 1;
         while ($size < $value) $size *= 2;
         return $size;
+    }
+
+    private function finalRound(int $tournamentId): int
+    {
+        return (int) MatchModel::query()->where('tournament_id', $tournamentId)->max('round');
+    }
+
+    private function recordChampionIfFinal(MatchModel $match): void
+    {
+        if ($match->winner_id && $match->round === $this->finalRound($match->tournament_id)) {
+            $match->tournament()->update(['champion_id' => $match->winner_id]);
+        }
     }
 
 }

@@ -119,6 +119,20 @@ class TournamentTest extends TestCase
         $this->assertSame($regularMatch->winner_id, $nextMatch->{$winnerSlot});
     }
 
+    public function test_final_match_records_the_tournament_champion(): void
+    {
+        $admin = User::factory()->create(['role' => 'admin']);
+        $players = User::factory()->count(2)->create();
+        $tournament = Tournament::create(['created_by' => $admin->id, 'name' => 'Champion test', 'starts_at' => now()->subMinute(), 'player_limit' => 2, 'alternate_limit' => 0, 'status' => 'in_progress', 'region' => 'LAN']);
+        foreach ($players as $index => $player) $tournament->registrations()->create(['user_id' => $player->id, 'status' => 'confirmed', 'seed' => $index + 1]);
+
+        app(BracketService::class)->generate($tournament);
+        $final = $tournament->fresh()->matches()->where('round', 1)->firstOrFail();
+        app(BracketService::class)->updateResult($final, $final->player_one_id, 'finished');
+
+        $this->assertSame($final->player_one_id, $tournament->fresh()->champion_id);
+    }
+
     public function test_byes_remain_pending_before_tournament_start(): void
     {
         $admin = User::factory()->create(['role' => 'admin']);
