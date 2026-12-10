@@ -15,16 +15,16 @@ defineProps({
     <div class="home-page relative min-h-screen overflow-hidden text-slate-100">
         <div class="absolute inset-0 bg-[radial-gradient(circle_at_top_right,_rgba(213,168,61,.12),_transparent_38%),radial-gradient(circle_at_bottom_left,_rgba(34,211,238,.10),_transparent_35%)]"></div>
         <div class="relative z-10 mx-auto flex min-h-screen w-full max-w-7xl flex-col px-5 py-6 sm:px-8">
-            <header class="flex items-center justify-between">
+            <header class="flex flex-col items-start gap-4 sm:flex-row sm:items-center sm:justify-between">
                 <Link href="/" class="flex items-center gap-3">
                     <img src="/images/juaneirotv-avatar.png" alt="JuaneiroTV" class="brand-avatar brand-avatar-lg">
                     <span class="font-black tracking-tight">JUANEIRO<span class="text-[#d5a83d]">TV</span></span>
                 </Link>
-                <nav class="flex items-center gap-2 text-sm">
-                    <Link :href="route('live')" class="button-secondary">Directo</Link>
-                    <Link :href="route('rules')" class="button-secondary">Reglas</Link>
-                    <Link v-if="canLogin" :href="route('login')" class="button-secondary">Iniciar sesión</Link>
-                    <Link v-if="canRegister" :href="route('register')" class="button-primary">Crear cuenta</Link>
+                <nav class="grid w-full grid-cols-2 gap-2 text-sm sm:flex sm:w-auto sm:items-center">
+                    <Link :href="route('live')" class="button-secondary text-center">Directo</Link>
+                    <Link :href="route('rules')" class="button-secondary text-center">Reglas</Link>
+                    <Link v-if="canLogin" :href="route('login')" class="button-secondary text-center">Iniciar sesión</Link>
+                    <Link v-if="canRegister" :href="route('register')" class="button-primary text-center">Crear cuenta</Link>
                 </nav>
             </header>
 
