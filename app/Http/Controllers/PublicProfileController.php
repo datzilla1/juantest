@@ -29,7 +29,7 @@ class PublicProfileController extends Controller
 
         $playedMatches = $matches->where('status', 'finished')->filter(fn ($match) => $match->player_one_id && $match->player_two_id);
         $matchWins = $playedMatches->where('winner_id', $user->id)->count();
-        $completedTournaments = $history->filter(fn ($entry) => $entry['tournament']->status === 'finished');
+        $completedTournaments = $history->filter(fn ($entry) => $entry['tournament']->status === 'finished' || $entry['tournament']->champion_id);
         $tournamentWins = $history->where('won', true)->count();
 
         return Inertia::render('Players/Show', [

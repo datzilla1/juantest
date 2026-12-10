@@ -131,6 +131,12 @@ class TournamentTest extends TestCase
         app(BracketService::class)->updateResult($final, $final->player_one_id, 'finished');
 
         $this->assertSame($final->player_one_id, $tournament->fresh()->champion_id);
+        $this->get(route('players.show', $final->player_one_id))
+            ->assertInertia(fn ($page) => $page
+                ->where('stats.championships', 1)
+                ->where('stats.tournament_wins', 1)
+                ->where('stats.tournament_losses', 0)
+                ->where('stats.tournament_winrate', 100));
     }
 
     public function test_byes_remain_pending_before_tournament_start(): void
