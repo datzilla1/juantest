@@ -68,6 +68,24 @@ class TournamentTest extends TestCase
         $this->assertSame('https://op.gg/es/lol/summoners/lan/Datzi-50322', $player->opgg_url);
     }
 
+    public function test_public_player_profile_requires_the_player_to_appear_in_a_bracket(): void
+    {
+        $player = User::factory()->create();
+
+        $this->get(route('players.show', $player))->assertNotFound();
+
+        $admin = User::factory()->create(['role' => 'admin']);
+        $opponent = User::factory()->create();
+        $tournament = Tournament::create(['created_by' => $admin->id, 'name' => 'Profile test', 'starts_at' => now()->addDay(), 'player_limit' => 2, 'alternate_limit' => 0, 'status' => 'open', 'region' => 'LAN']);
+        $tournament->registrations()->createMany([
+            ['user_id' => $player->id, 'status' => 'confirmed', 'seed' => 1],
+            ['user_id' => $opponent->id, 'status' => 'confirmed', 'seed' => 2],
+        ]);
+        app(BracketService::class)->generate($tournament);
+
+        $this->get(route('players.show', $player))->assertOk();
+    }
+
     public function test_bracket_persists_sources_and_propagates_byes(): void
     {
         $admin = User::factory()->create(['role' => 'admin']);
